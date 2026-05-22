@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Account Vault — Gmail Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #EA4335;
+    --blue: #4285F4;
+    --green: #34A853;
+    --yellow: #FBBC05;
+    --surface: #ffffff;
+    --bg: #f6f8fc;
+    --sidebar-bg: #f6f8fc;
+    --text: #202124;
+    --text-muted: #5f6368;
+    --text-light: #80868b;
+    --border: #e0e0e0;
+    --hover: #f1f3f4;
+    --chip-pk: #e8f5e9;
+    --chip-pk-text: #1b5e20;
+    --chip-us: #e3f2fd;
+    --chip-us-text: #0d47a1;
+    --chip-other: #f3e5f5;
+    --chip-other-text: #4a148c;
+    --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.12);
+    --radius: 8px;
+    --radius-lg: 16px;
+    --radius-full: 999px;
+    --font: 'Google Sans', 'Roboto', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* TOP BAR */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: 64px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 16px 0 24px; gap: 16px;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .logo-icon { width: 40px; height: 40px; border-radius: var(--radius-full); background: linear-gradient(135deg, #EA4335 0%, #FBBC05 50%, #34A853 100%); display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 22px; height: 22px; fill: white; }
+  .logo-text { font-size: 22px; font-weight: 400; color: var(--text-muted); letter-spacing: -0.3px; }
+  .logo-text span { color: var(--text); font-weight: 500; }
+  .search-bar {
+    flex: 1; max-width: 680px; margin: 0 auto;
+    background: var(--bg); border: none; border-radius: var(--radius-full);
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 16px; height: 46px; transition: background 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+  }
+  .search-bar:hover { background: #eaf0fb; box-shadow: var(--shadow); }
+  .search-bar input { background: none; border: none; outline: none; font-size: 16px; font-family: var(--font); color: var(--text); flex: 1; }
+  .search-bar input::placeholder { color: var(--text-muted); }
+  .search-icon { color: var(--text-muted); font-size: 20px; }
+  .topbar-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .avatar { width: 36px; height: 36px; border-radius: var(--radius-full); background: var(--blue); color: white; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; cursor: pointer; }
+
+  /* LAYOUT */
+  .layout { display: flex; margin-top: 64px; min-height: calc(100vh - 64px); }
+
+  /* SIDEBAR */
+  .sidebar { width: 256px; padding: 16px 8px; flex-shrink: 0; }
+  .compose-btn {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface); border: none; border-radius: var(--radius-full);
+    padding: 18px 24px; font-size: 14px; font-weight: 500; font-family: var(--font);
+    color: var(--text); cursor: pointer; box-shadow: var(--shadow-md);
+    transition: box-shadow 0.2s, background 0.2s; margin-bottom: 8px; width: 100%;
+  }
+  .compose-btn:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.15); background: #f0f4ff; }
+  .compose-icon { width: 24px; height: 24px; background: url('https://ssl.gstatic.com/ui/v1/icons/mail/rfr/compose.gif') center/contain no-repeat; }
+  .nav-item {
+    display: flex; align-items: center; gap: 16px;
+    padding: 4px 16px; height: 40px; border-radius: var(--radius-full);
+    font-size: 14px; color: var(--text); cursor: pointer;
+    transition: background 0.15s; user-select: none;
+  }
+  .nav-item:hover { background: var(--hover); }
+  .nav-item.active { background: #d3e3fd; font-weight: 500; }
+  .nav-icon { font-size: 20px; color: var(--text-muted); width: 20px; text-align: center; }
+  .nav-item.active .nav-icon { color: var(--blue); }
+  .nav-count { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+  .sidebar-label { font-size: 12px; font-weight: 500; color: var(--text-muted); padding: 12px 16px 4px; letter-spacing: 0.04em; text-transform: uppercase; }
+
+  /* MAIN */
+  .main { flex: 1; padding: 16px; min-width: 0; }
+
+  /* TOOLBAR */
+  .toolbar {
+    background: var(--surface); border-radius: var(--radius-lg);
+    padding: 12px 16px; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: var(--shadow);
+  }
+  .toolbar-left { display: flex; align-items: center; gap: 8px; }
+  .toolbar-title { font-size: 22px; font-weight: 400; color: var(--text); }
+  .count-chip { font-size: 12px; color: var(--text-muted); background: var(--bg); padding: 3px 10px; border-radius: var(--radius-full); border: 1px solid var(--border); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: var(--radius-full); border: 1px solid var(--border); background: var(--surface); font-size: 13px; font-family: var(--font); font-weight: 500; color: var(--text); cursor: pointer; transition: background 0.15s, box-shadow 0.15s; }
+  .btn:hover { background: var(--hover); box-shadow: var(--shadow); }
+  .btn-primary { background: var(--blue); color: white; border-color: var(--blue); }
+  .btn-primary:hover { background: #3375e0; }
+  .btn-danger { color: var(--red); border-color: #fad2cf; }
+  .btn-danger:hover { background: #fce8e6; }
+
+  /* GMAIL CARDS */
+  .gmail-card {
+    background: var(--surface); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow); margin-bottom: 12px;
+    overflow: hidden; transition: box-shadow 0.2s;
+  }
+  .gmail-card:hover { box-shadow: var(--shadow-md); }
+  .gmail-header-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 20px; cursor: pointer;
+    border-bottom: 1px solid transparent; transition: border-color 0.2s;
+  }
+  .gmail-card.open .gmail-header-row { border-bottom-color: var(--border); }
+  .g-avatar {
+    width: 44px; height: 44px; border-radius: var(--radius-full);
+    background: linear-gradient(135deg, var(--red), #ff6f61);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 500; color: white; flex-shrink: 0;
+  }
+  .g-info { flex: 1; min-width: 0; }
+  .g-email { font-size: 15px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: var(--radius-full); }
+  .chip-pk { background: var(--chip-pk); color: var(--chip-pk-text); }
+  .chip-us { background: var(--chip-us); color: var(--chip-us-text); }
+  .chip-other { background: var(--chip-other); color: var(--chip-other-text); }
+  .chip-gray { background: var(--hover); color: var(--text-muted); font-size: 11px; }
+  .g-actions { display: flex; align-items: center; gap: 8px; }
+  .icon-btn { width: 36px; height: 36px; border-radius: var(--radius-full); display: flex; align-items: center; justify-content: center; border: none; background: none; cursor: pointer; color: var(--text-muted); font-size: 18px; transition: background 0.15s; }
+  .icon-btn:hover { background: var(--hover); color: var(--text); }
+  .icon-btn.red:hover { background: #fce8e6; color: var(--red); }
+  .chevron { transition: transform 0.3s; }
+  .gmail-card.open .chevron { transform: rotate(180deg); }
+
+  /* BODY */
+  .gmail-body { padding: 16px 20px; display: none; }
+  .gmail-card.open .gmail-body { display: block; }
+
+  .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .info-block { background: var(--bg); border-radius: var(--radius); padding: 12px 16px; }
+  .info-label { font-size: 11px; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .info-value { font-size: 14px; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .pw-mask { font-family: 'Roboto', monospace; letter-spacing: 3px; font-size: 16px; }
+  .eye-btn { background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 15px; padding: 0; transition: color 0.15s; }
+  .eye-btn:hover { color: var(--blue); }
+
+  /* LINKED ACCOUNTS TABLE */
+  .linked-title { font-size: 13px; font-weight: 500; color: var(--text-muted); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+  .linked-title span { display: flex; align-items: center; gap: 8px; }
+  .linked-count { background: var(--bg); border: 1px solid var(--border); font-size: 11px; color: var(--text-muted); padding: 2px 8px; border-radius: var(--radius-full); }
+  table.linked-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .linked-table th { background: var(--bg); padding: 8px 12px; text-align: left; font-size: 11px; font-weight: 500; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase; }
+  .linked-table th:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+  .linked-table th:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+  .linked-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .linked-table tr:last-child td { border-bottom: none; }
+  .linked-table tr:hover td { background: var(--hover); }
+  .site-cell { display: flex; align-items: center; gap: 10px; }
+  .site-favicon { width: 28px; height: 28px; border-radius: 6px; background: var(--hover); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: var(--text-muted); border: 1px solid var(--border); }
+
+  /* ADD FORMS */
+  .add-sub-form {
+    background: #f8f9ff; border: 1px solid #d3e3fd;
+    border-radius: var(--radius); padding: 14px 16px;
+    margin-top: 12px; display: none;
+  }
+  .add-sub-form.visible { display: block; }
+  .form-grid { display: grid; grid-template-columns: 2fr 2fr 1.5fr auto; gap: 10px; align-items: end; }
+  .form-group label { display: block; font-size: 11px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+    border-radius: var(--radius); font-size: 13px; font-family: var(--font);
+    background: var(--surface); color: var(--text); outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(66,133,244,0.15); }
+
+  /* ADD GMAIL MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+  .modal-overlay.visible { opacity: 1; pointer-events: all; }
+  .modal { background: var(--surface); border-radius: 20px; padding: 28px; width: 100%; max-width: 540px; box-shadow: 0 8px 40px rgba(0,0,0,0.2); transform: scale(0.95); transition: transform 0.25s; }
+  .modal-overlay.visible .modal { transform: scale(1); }
+  .modal-title { font-size: 20px; font-weight: 500; color: var(--text); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+  .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  .modal-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+
+  /* EMPTY STATE */
+  .empty-state { text-align: center; padding: 60px 20px; }
+  .empty-icon { font-size: 64px; margin-bottom: 16px; }
+  .empty-title { font-size: 20px; font-weight: 500; color: var(--text); margin-bottom: 8px; }
+  .empty-sub { font-size: 14px; color: var(--text-muted); margin-bottom: 24px; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: #333; color: white; padding: 12px 20px; border-radius: var(--radius-full); font-size: 13px; font-weight: 500; z-index: 300; transition: transform 0.3s; box-shadow: var(--shadow-md); }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .form-grid { grid-template-columns: 1fr; }
+    .modal-grid, .modal-grid-3 { grid-template-columns: 1fr; }
+    .info-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+    </div>
+    <span class="logo-text"><span>Vault</span>Mail</span>
+  </div>
+  <div class="search-bar">
+    <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+    <input type="text" placeholder="Search accounts..." id="search-input" oninput="filterAccounts()">
+  </div>
+  <div class="topbar-right">
+    <div class="avatar" id="top-avatar">?</div>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <button class="compose-btn" onclick="openAddModal()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+      Add Gmail Account
+    </button>
+    <div class="nav-item active" onclick="switchView('all')">
+      <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+      All Accounts
+      <span class="nav-count" id="nav-all-count">0</span>
+    </div>
+    <div class="nav-item" onclick="switchView('pk')">
+      <span class="nav-icon">🇵🇰</span>
+      Pakistan IP
+      <span class="nav-count" id="nav-pk-count">0</span>
+    </div>
+    <div class="nav-item" onclick="switchView('us')">
+      <span class="nav-icon">🇺🇸</span>
+      USA IP
+      <span class="nav-count" id="nav-us-count">0</span>
+    </div>
+    <div class="sidebar-label">Quick Stats</div>
+    <div style="padding: 0 12px;">
+      <div style="background: var(--surface); border-radius: var(--radius); padding: 12px 14px; border: 1px solid var(--border); font-size: 13px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span style="color:var(--text-muted);">Total Gmails</span><span id="stat-total" style="font-weight:500;">0</span></div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span style="color:var(--text-muted);">Linked Sites</span><span id="stat-linked" style="font-weight:500;">0</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted);">Passwords Saved</span><span id="stat-passwords" style="font-weight:500;">0</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <span class="toolbar-title" id="view-title">All Accounts</span>
+        <span class="count-chip" id="view-count">0 accounts</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-primary" onclick="openAddModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          New Gmail
+        </button>
+      </div>
+    </div>
+
+    <div id="gmail-list"></div>
+  </div>
+</div>
+
+<!-- ADD GMAIL MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-title">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="#EA4335"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+      Add Gmail Account
+    </div>
+    <div class="modal-grid">
+      <div class="form-group"><label>Gmail Address</label><input id="m-email" type="email" placeholder="example@gmail.com"></div>
+      <div class="form-group"><label>Password</label><input id="m-pass" type="text" placeholder="Enter password"></div>
+    </div>
+    <div class="modal-grid-3">
+      <div class="form-group"><label>IP Region</label>
+        <select id="m-ip">
+          <option value="Pakistan">🇵🇰 Pakistan IP</option>
+          <option value="USA">🇺🇸 USA IP</option>
+          <option value="Other">🌐 Other</option>
+        </select>
+      </div>
+      <div class="form-group"><label>IP Address</label><input id="m-ipaddr" type="text" placeholder="203.x.x.x (optional)"></div>
+      <div class="form-group"><label>Created Date</label><input id="m-date" type="date"></div>
+    </div>
+    <div class="form-group" style="margin-bottom:16px;"><label>Notes (recovery email, phone, etc.)</label><input id="m-notes" type="text" placeholder="Optional notes..."></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addGmail()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
+        Save Account
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+let vault = { gmails: [] };
+let currentView = 'all';
+let showPws = {};
+
+try { const s = localStorage.getItem('vaultmail_v2'); if(s) vault = JSON.parse(s); } catch(e){}
+
+function save() { try { localStorage.setItem('vaultmail_v2', JSON.stringify(vault)); } catch(e){} }
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function getInitials(email) { return email ? email[0].toUpperCase() : '?'; }
+
+function ipChip(ip) {
+  if(ip==='Pakistan') return '<span class="chip chip-pk">🇵🇰 Pakistan IP</span>';
+  if(ip==='USA') return '<span class="chip chip-us">🇺🇸 USA IP</span>';
+  return '<span class="chip chip-other">🌐 Other</span>';
+}
+
+function siteIcon(site) {
+  const s = site.toLowerCase();
+  const icons = { youtube:'▶', facebook:'f', instagram:'📸', twitter:'𝕏', tiktok:'♪', gmail:'✉', google:'G', github:'⌥', linkedin:'in', netflix:'N', amazon:'A', spotify:'♫' };
+  for(const k in icons) if(s.includes(k)) return icons[k];
+  return site[0].toUpperCase();
+}
+
+function maskPw(pw, uid) {
+  const shown = showPws[uid];
+  return `<span style="font-family:monospace; font-size:13px;">${shown ? esc(pw) : '●'.repeat(Math.min(pw.length,10))}</span>
+    <button class="eye-btn" onclick="togglePw('${uid}','${btoa(encodeURIComponent(pw))}')" title="${shown?'Hide':'Show'} password">
+      ${shown ? '🙈' : '👁'}
+    </button>`;
+}
+
+function togglePw(uid, enc) {
+  showPws[uid] = !showPws[uid];
+  renderList();
+}
+
+function esc(s) { const d=document.createElement('div'); d.textContent=String(s||''); return d.innerHTML; }
+
+function getFiltered() {
+  const q = (document.getElementById('search-input').value||'').toLowerCase();
+  let list = vault.gmails;
+  if(currentView==='pk') list = list.filter(g=>g.ip==='Pakistan');
+  if(currentView==='us') list = list.filter(g=>g.ip==='USA');
+  if(q) list = list.filter(g=>g.email.toLowerCase().includes(q) || (g.notes||'').toLowerCase().includes(q) || (g.accounts||[]).some(a=>a.site.toLowerCase().includes(q)));
+  return list;
+}
+
+function renderList() {
+  const list = getFiltered();
+  const el = document.getElementById('gmail-list');
+  const viewTitle = { all:'All Accounts', pk:'Pakistan IP', us:'USA IP' }[currentView];
+  document.getElementById('view-title').textContent = viewTitle;
+  document.getElementById('view-count').textContent = list.length + ' account' + (list.length!==1?'s':'');
+
+  const totalLinked = vault.gmails.reduce((s,g)=>s+(g.accounts||[]).length,0);
+  const totalPws = vault.gmails.length + totalLinked;
+  document.getElementById('nav-all-count').textContent = vault.gmails.length;
+  document.getElementById('nav-pk-count').textContent = vault.gmails.filter(g=>g.ip==='Pakistan').length;
+  document.getElementById('nav-us-count').textContent = vault.gmails.filter(g=>g.ip==='USA').length;
+  document.getElementById('stat-total').textContent = vault.gmails.length;
+  document.getElementById('stat-linked').textContent = totalLinked;
+  document.getElementById('stat-passwords').textContent = totalPws;
+
+  const avatar = document.getElementById('top-avatar');
+  avatar.textContent = vault.gmails.length ? getInitials(vault.gmails[0].email) : '?';
+
+  if(!list.length) {
+    el.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <div class="empty-title">${vault.gmails.length ? 'No results found' : 'No accounts yet'}</div>
+      <div class="empty-sub">${vault.gmails.length ? 'Try a different search term.' : 'Click "Add Gmail Account" to get started.'}</div>
+      ${!vault.gmails.length ? `<button class="btn btn-primary" onclick="openAddModal()">+ Add Your First Gmail</button>` : ''}
+    </div>`;
+    return;
+  }
+
+  el.innerHTML = list.map((g, _i) => {
+    const gi = vault.gmails.indexOf(g);
+    const isOpen = g._open;
+    const accs = g.accounts||[];
+    const subRows = accs.map((a,ai) => `
+      <tr>
+        <td><div class="site-cell"><div class="site-favicon">${siteIcon(a.site)}</div>${esc(a.site)}</div></td>
+        <td>${esc(g.email)}</td>
+        <td style="font-family:monospace;">${maskPw(a.pass,'sub-'+gi+'-'+ai)}</td>
+        <td>${esc(a.date||'—')}</td>
+        <td><button class="icon-btn red" onclick="event.stopPropagation();delSub(${gi},${ai})" title="Delete">🗑</button></td>
+      </tr>`).join('');
+    return `
+    <div class="gmail-card${isOpen?' open':''}" id="card-${gi}">
+      <div class="gmail-header-row" onclick="toggleCard(${gi})">
+        <div class="g-avatar">${getInitials(g.email)}</div>
+        <div class="g-info">
+          <div class="g-email">${esc(g.email)}</div>
+          <div class="g-meta">
+            ${ipChip(g.ip)}
+            ${g.ipaddr ? `<span class="chip chip-gray">📡 ${esc(g.ipaddr)}</span>` : ''}
+            ${g.date ? `<span class="chip chip-gray">📅 ${esc(g.date)}</span>` : ''}
+            <span class="chip chip-gray">🔗 ${accs.length} site${accs.length!==1?'s':''}</span>
+          </div>
+        </div>
+        <div class="g-actions" onclick="event.stopPropagation()">
+          <button class="icon-btn red" onclick="delGmail(${gi})" title="Delete account">🗑</button>
+          <button class="icon-btn chevron" title="Expand">▼</button>
+        </div>
+      </div>
+      <div class="gmail-body">
+        <div class="info-grid">
+          <div class="info-block">
+            <div class="info-label">📧 Gmail</div>
+            <div class="info-value">${esc(g.email)}</div>
+          </div>
+          <div class="info-block">
+            <div class="info-label">🔑 Password</div>
+            <div class="info-value">${maskPw(g.pass,'g-'+gi)}</div>
+          </div>
+          <div class="info-block">
+            <div class="info-label">🌐 IP Region</div>
+            <div class="info-value">${ipChip(g.ip)} ${g.ipaddr?'<span style="font-size:13px;color:var(--text-muted);">'+esc(g.ipaddr)+'</span>':''}</div>
+          </div>
+          <div class="info-block">
+            <div class="info-label">📅 Created</div>
+            <div class="info-value">${esc(g.date||'Not set')}</div>
+          </div>
+          ${g.notes?`<div class="info-block" style="grid-column:1/-1;"><div class="info-label">📝 Notes</div><div class="info-value" style="font-weight:400;">${esc(g.notes)}</div></div>`:''}
+        </div>
+
+        <div class="linked-title">
+          <span>🔗 Linked Accounts <span class="linked-count">${accs.length}</span></span>
+          <button class="btn" style="font-size:12px; padding:5px 12px;" onclick="toggleSubForm(${gi})">+ Add Site</button>
+        </div>
+
+        <div class="add-sub-form" id="subform-${gi}">
+          <div class="form-grid">
+            <div class="form-group"><label>Website / App</label><input id="sf-site-${gi}" type="text" placeholder="YouTube, Facebook, Netflix..."></div>
+            <div class="form-group"><label>Password</label><input id="sf-pass-${gi}" type="text" placeholder="Password for this site"></div>
+            <div class="form-group"><label>Date Created</label><input id="sf-date-${gi}" type="date"></div>
+            <div style="display:flex; align-items:flex-end;">
+              <button class="btn btn-primary" style="white-space:nowrap;" onclick="addSub(${gi})">✓ Add</button>
+            </div>
+          </div>
+        </div>
+
+        ${accs.length ? `
+        <table class="linked-table">
+          <thead><tr>
+            <th>Website / App</th>
+            <th>Email Used</th>
+            <th>Password</th>
+            <th>Date</th>
+            <th></th>
+          </tr></thead>
+          <tbody>${subRows}</tbody>
+        </table>` : `<div style="font-size:13px; color:var(--text-muted); text-align:center; padding:20px 0;">No linked accounts yet. Click "+ Add Site" above.</div>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleCard(gi) {
+  vault.gmails[gi]._open = !vault.gmails[gi]._open;
+  renderList();
+}
+
+function toggleSubForm(gi) {
+  const f = document.getElementById('subform-'+gi);
+  if(f) f.classList.toggle('visible');
+}
+
+function filterAccounts() { renderList(); }
+
+function switchView(v) {
+  currentView = v;
+  document.querySelectorAll('.nav-item').forEach((n,i) => n.classList.toggle('active', ['all','pk','us'][i]===v));
+  renderList();
+}
+
+function openAddModal() { document.getElementById('modal').classList.add('visible'); }
+function closeModal() { document.getElementById('modal').classList.remove('visible'); }
+function closeModalOutside(e) { if(e.target===document.getElementById('modal')) closeModal(); }
+
+function addGmail() {
+  const email = document.getElementById('m-email').value.trim();
+  const pass = document.getElementById('m-pass').value.trim();
+  const ip = document.getElementById('m-ip').value;
+  const ipaddr = document.getElementById('m-ipaddr').value.trim();
+  const date = document.getElementById('m-date').value;
+  const notes = document.getElementById('m-notes').value.trim();
+  if(!email||!pass) { alert('Please enter Gmail address and password.'); return; }
+  vault.gmails.push({ email, pass, ip, ipaddr, date, notes, accounts:[], _open:true });
+  save(); closeModal();
+  ['m-email','m-pass','m-ipaddr','m-date','m-notes'].forEach(id=>document.getElementById(id).value='');
+  toast('✅ Gmail account added!');
+  renderList();
+}
+
+function delGmail(gi) {
+  if(!confirm('Delete "'+vault.gmails[gi].email+'" and all linked accounts?')) return;
+  vault.gmails.splice(gi,1); save(); toast('Deleted.'); renderList();
+}
+
+function addSub(gi) {
+  const site = (document.getElementById('sf-site-'+gi)||{}).value?.trim();
+  const pass = (document.getElementById('sf-pass-'+gi)||{}).value?.trim();
+  const date = (document.getElementById('sf-date-'+gi)||{}).value;
+  if(!site||!pass) { alert('Enter website name and password.'); return; }
+  if(!vault.gmails[gi].accounts) vault.gmails[gi].accounts=[];
+  vault.gmails[gi].accounts.push({site,pass,date});
+  save(); toast('✅ '+site+' account added!'); renderList();
+}
+
+function delSub(gi,ai) {
+  vault.gmails[gi].accounts.splice(ai,1); save(); toast('Deleted.'); renderList();
+}
+
+renderList();
+</script>
+</body>
+</html>
